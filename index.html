@@ -12,6 +12,7 @@
             --accent: #f43f5e;
             --secondary: #94a3b8;
             --text: #f8fafc;
+            --card: #1e293b;
         }
 
         body {
@@ -28,6 +29,57 @@
             text-align: center;
         }
 
+        #setup-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .setup-card {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .setup-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .setup-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--secondary);
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .setup-group select,
+        .setup-group input {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            box-sizing: border-box;
+        }
+
         #mode-badge {
             background: rgba(34, 211, 238, 0.1);
             padding: 8px 20px;
@@ -39,17 +91,9 @@
             text-transform: uppercase;
         }
 
-        #round-display {
-            font-size: 1.5rem;
-            color: var(--secondary);
-            margin-bottom: 20px;
-            min-height: 1.5em;
-        }
-
         #timer-display {
             font-size: 10rem;
             font-weight: 900;
-            font-variant-numeric: tabular-nums;
             margin: 10px 0;
             line-height: 1;
         }
@@ -59,27 +103,26 @@
             text-transform: uppercase;
             letter-spacing: 4px;
             font-weight: 700;
-            margin-bottom: 40px;
+            margin-bottom: 30px;
             height: 1.2em;
         }
 
         .controls {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            gap: 15px;
             width: 90%;
             max-width: 500px;
         }
 
         button {
-            padding: 25px;
+            padding: 20px;
             border: none;
             border-radius: 16px;
-            font-size: 1.5rem;
+            font-size: 1.2rem;
             font-weight: 800;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s;
         }
 
         .start {
@@ -95,13 +138,24 @@
         .reset {
             background: var(--accent);
             color: #fff;
-            grid-column: span 2;
-            margin-top: 10px;
         }
 
-        button:active {
-            transform: scale(0.95);
-            opacity: 0.8;
+        .settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 1.5rem;
+        }
+
+        .hidden {
+            display: none !important;
         }
 
         .work {
@@ -116,34 +170,64 @@
 
 <body>
 
-    <div id="mode-badge">LOADING...</div>
-    <div id="round-display"></div>
+    <button class="settings-btn" onclick="showSetup()">⚙️</button>
+
+    <!-- Setup Screen -->
+    <div id="setup-screen" class="hidden">
+        <div class="setup-card">
+            <h2 style="margin-top:0">Timer Setup</h2>
+            <div class="setup-group">
+                <label>Workout Mode</label>
+                <select id="input-mode" onchange="toggleInputs()">
+                    <option value="AMRAP">AMRAP (Countdown)</option>
+                    <option value="EMOM">EMOM (Minute Beeps)</option>
+                    <option value="TABATA">Tabata (20/10)</option>
+                    <option value="FOR_TIME">For Time (Stopwatch)</option>
+                </select>
+            </div>
+            <div id="group-time" class="setup-group">
+                <label>Total Time (Minutes)</label>
+                <input type="number" id="input-time" value="20">
+            </div>
+            <div id="group-tabata" class="hidden">
+                <div class="setup-group">
+                    <label>Work/Rest (sec)</label>
+                    <div style="display:flex; gap:10px">
+                        <input type="number" id="input-work" value="20">
+                        <input type="number" id="input-rest" value="10">
+                    </div>
+                </div>
+                <div class="setup-group">
+                    <label>Rounds</label>
+                    <input type="number" id="input-rounds" value="8">
+                </div>
+            </div>
+            <button class="start" style="width:100%" onclick="applySetup()">START WORKOUT</button>
+        </div>
+    </div>
+
+    <!-- Timer Screen -->
+    <div id="mode-badge">AMRAP MODE</div>
+    <div id="round-display" style="color:var(--secondary); font-weight:bold; margin-bottom:10px"></div>
     <div id="status-label">READY</div>
     <div id="timer-display">00:00</div>
 
     <div class="controls">
         <button id="main-btn" class="start" onclick="toggleTimer()">START</button>
-        <button class="pause" onclick="pauseTimer()">PAUSE</button>
-        <button class="reset" onclick="resetTimer()">RESET</button>
+        <button class="reset" onclick="resetToInitial()">RESET</button>
     </div>
 
     <script>
         let isRunning = false;
         let timerInterval;
-        let mode = 'AMRAP'; // AMRAP, EMOM, TABATA, FOR_TIME
-        let currentTime = 0; // seconds
+        let mode = 'AMRAP';
+        let currentTime = 0;
         let currentRound = 1;
         let totalRounds = 1;
         let isWorkPhase = true;
         let workTime = 20;
         let restTime = 10;
-        let initialTime = 600;
-
-        const timerDisplay = document.getElementById('timer-display');
-        const statusLabel = document.getElementById('status-label');
-        const modeBadge = document.getElementById('mode-badge');
-        const roundDisplay = document.getElementById('round-display');
-        const mainBtn = document.getElementById('main-btn');
+        let initialTimeValue = 600;
 
         const synth = window.speechSynthesis;
         function speak(text) {
@@ -154,50 +238,97 @@
         }
 
         function beep(isLong = false) {
-            const context = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = context.createOscillator();
-            const gain = context.createGain();
-            osc.connect(gain);
-            gain.connect(context.destination);
-            osc.frequency.value = isLong ? 440 : 880;
-            gain.gain.setValueAtTime(0, context.currentTime);
-            gain.gain.linearRampToValueAtTime(0.1, context.currentTime + 0.01);
-            gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + (isLong ? 0.8 : 0.2));
-            osc.start();
-            osc.stop(context.currentTime + (isLong ? 0.8 : 0.2));
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = context.createOscillator();
+                const gain = context.createGain();
+                osc.connect(gain);
+                gain.connect(context.destination);
+                osc.frequency.value = isLong ? 440 : 880;
+                gain.gain.setValueAtTime(0, context.currentTime);
+                gain.gain.linearRampToValueAtTime(0.1, context.currentTime + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + (isLong ? 0.8 : 0.2));
+                osc.start();
+                osc.stop(context.currentTime + (isLong ? 0.8 : 0.2));
+            } catch (e) { }
         }
 
-        function formatTime(totalSeconds) {
-            const m = Math.floor(Math.abs(totalSeconds) / 60);
-            const s = Math.abs(totalSeconds) % 60;
-            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        function formatTime(s) {
+            const m = Math.floor(Math.abs(s) / 60);
+            const sec = Math.abs(s) % 60;
+            return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+        }
+
+        function toggleInputs() {
+            const m = document.getElementById('input-mode').value;
+            document.getElementById('group-time').className = (m === 'FOR_TIME') ? 'hidden' : 'setup-group';
+            document.getElementById('group-tabata').className = (m === 'TABATA') ? 'setup-group' : 'hidden';
+        }
+
+        function showSetup() {
+            pauseTimer();
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        function applySetup() {
+            mode = document.getElementById('input-mode').value;
+            initialTimeValue = parseInt(document.getElementById('input-time').value) * 60;
+            workTime = parseInt(document.getElementById('input-work').value);
+            restTime = parseInt(document.getElementById('input-rest').value);
+            totalRounds = parseInt(document.getElementById('input-rounds').value);
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            resetToInitial();
+        }
+
+        function resetToInitial() {
+            pauseTimer();
+            currentRound = 1;
+            isWorkPhase = true;
+
+            if (mode === 'TABATA') {
+                currentTime = workTime;
+            } else if (mode === 'EMOM') {
+                currentTime = 60;
+            } else if (mode === 'FOR_TIME') {
+                currentTime = 0;
+            } else {
+                currentTime = initialTimeValue;
+            }
+            updateUI();
         }
 
         function updateUI() {
-            timerDisplay.innerText = formatTime(currentTime);
-            timerDisplay.className = (isWorkPhase || mode === 'FOR_TIME' || mode === 'AMRAP') ? 'work' : 'rest';
+            document.getElementById('timer-display').innerText = formatTime(currentTime);
+            document.getElementById('mode-badge').innerText = mode.replace('_', ' ') + " MODE";
+
+            const roundDisp = document.getElementById('round-display');
+            const status = document.getElementById('status-label');
 
             if (mode === 'TABATA') {
-                roundDisplay.innerText = `ROUND ${currentRound} / ${totalRounds}`;
-                statusLabel.innerText = isWorkPhase ? 'WORK' : 'REST';
+                roundDisp.innerText = `ROUND ${currentRound} / ${totalRounds}`;
+                status.innerText = isWorkPhase ? 'WORK' : 'REST';
+                status.className = isWorkPhase ? 'work' : 'rest';
             } else if (mode === 'EMOM') {
-                roundDisplay.innerText = `MINUTE ${currentRound}`;
-                statusLabel.innerText = 'GO!';
+                roundDisp.innerText = `MINUTE ${currentRound}`;
+                status.innerText = 'GO';
+                status.className = 'work';
             } else {
-                roundDisplay.innerText = '';
-                statusLabel.innerText = isRunning ? 'WORKING' : 'PAUSED';
+                roundDisp.innerText = '';
+                status.innerText = isRunning ? 'WORKING' : 'READY';
+                status.className = '';
             }
         }
 
         function toggleTimer() {
-            isRunning ? pauseTimer() : startTimer();
+            if (isRunning) pauseTimer();
+            else startTimer();
         }
 
         function startTimer() {
-            if (isRunning) return;
             isRunning = true;
-            mainBtn.innerText = 'PAUSE';
-            mainBtn.className = 'pause';
+            document.getElementById('main-btn').innerText = 'PAUSE';
+            document.getElementById('main-btn').className = 'pause';
             speak("3, 2, 1, Go!");
 
             timerInterval = setInterval(() => {
@@ -208,7 +339,6 @@
                     currentTime++;
                 } else if (mode === 'EMOM') {
                     currentTime--;
-                    // Beeps at end of minute
                     if (currentTime <= 3 && currentTime > 0) beep(false);
                     if (currentTime === 0) {
                         beep(true);
@@ -243,44 +373,30 @@
         function pauseTimer() {
             isRunning = false;
             clearInterval(timerInterval);
-            mainBtn.innerText = 'START';
-            mainBtn.className = 'start';
-            updateUI();
-        }
-
-        function resetTimer() {
-            pauseTimer();
-            const params = new URLSearchParams(window.location.search);
-            mode = (params.get('type') || 'AMRAP').toUpperCase();
-
-            // Initialization based on mode
-            if (mode === 'TABATA') {
-                workTime = parseInt(params.get('work')) || 20;
-                restTime = parseInt(params.get('rest')) || 10;
-                totalRounds = parseInt(params.get('rounds')) || 8;
-                currentTime = workTime;
-                isWorkPhase = true;
-                currentRound = 1;
-            } else if (mode === 'EMOM') {
-                currentTime = 60;
-                currentRound = 1;
-            } else if (mode === 'FOR_TIME') {
-                currentTime = 0;
-            } else { // AMRAP/Countdown
-                currentTime = parseInt(params.get('time')) || 600;
-            }
-
-            modeBadge.innerText = mode + " MODE";
-            updateUI();
+            document.getElementById('main-btn').innerText = 'START';
+            document.getElementById('main-btn').className = 'start';
         }
 
         function finish() {
             pauseTimer();
-            speak("Workout Complete!");
-            statusLabel.innerText = "DONE!";
+            speak("Workout Complete");
+            document.getElementById('status-label').innerText = "DONE!";
         }
 
-        window.onload = resetTimer;
+        // Handle URL params on load
+        window.onload = () => {
+            const p = new URLSearchParams(window.location.search);
+            if (p.get('type')) {
+                mode = p.get('type').toUpperCase();
+                if (p.get('time')) initialTimeValue = parseInt(p.get('time'));
+                if (p.get('work')) workTime = parseInt(p.get('work'));
+                if (p.get('rest')) restTime = parseInt(p.get('rest'));
+                if (p.get('rounds')) totalRounds = parseInt(p.get('rounds'));
+                resetToInitial();
+            } else {
+                showSetup();
+            }
+        };
     </script>
 </body>
 
