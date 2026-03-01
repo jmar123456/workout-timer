@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Workout Agent Timer</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --primary: #22d3ee;
+            --accent: #f43f5e;
+            --text: #f8fafc;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #timer-display {
+            font-size: 8rem;
+            font-weight: 800;
+            margin: 20px 0;
+            color: var(--primary);
+        }
+
+        #status {
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 80%;
+            max-width: 400px;
+        }
+
+        button {
+            padding: 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .start {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .pause {
+            background: #334155;
+            color: #fff;
+        }
+
+        .reset {
+            background: var(--accent);
+            color: #fff;
+            grid-column: span 2;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        #type-badge {
+            background: rgba(34, 211, 238, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid var(--primary);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="type-badge">TABATA MODE</div>
+    <div id="status">Ready</div>
+    <div id="timer-display">00:00</div>
+
+    <div class="controls">
+        <button class="start" onclick="startTimer()">START</button>
+        <button class="pause" onclick="pauseTimer()">PAUSE</button>
+        <button class="reset" onclick="resetTimer()">RESET</button>
+    </div>
+
+    <script>
+        let timeLeft = 0;
+        let isRunning = false;
+        let timerInterval;
+        let boxingInterval;
+        let mode = 'TABATA';
+        const synth = window.speechSynthesis;
+
+        const punches = ["One", "Two", "Three", "Four", "Five", "Six", "One-Two", "One-Two-Three"];
+
+        function speak(text) {
+            if (synth.speaking) synth.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = 1.3;
+            synth.speak(utter);
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            document.getElementById('status').innerText = mode === 'BOXING' ? 'BOX!' : 'Work';
+            speak(mode === 'BOXING' ? "Three, Two, One, BOX!" : "Three, Two, One, GO!");
+            
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    document.getElementById('timer-display').innerText = formatTime(timeLeft);
+                    
+                    if (mode !== 'BOXING' && timeLeft <= 5 && timeLeft > 0) {
+                        speak(timeLeft.toString());
+                    }
+                } else {
+                    speak("Time's up!");
+                    resetTimer();
+                }
+            }, 1000);
+
+            if (mode === 'BOXING') {
+                startBoxingCallouts();
+            }
+        }
+
+        function startBoxingCallouts() {
+            const call = () => {
+                if (!isRunning) return;
+                const punch = punches[Math.floor(Math.random() * punches.length)];
+                speak(punch);
+                const nextCall = 2000 + (Math.random() * 3000); // Randomly 2-5 seconds
+                boxingInterval = setTimeout(call, nextCall);
+            };
+            call();
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            clearTimeout(boxingInterval);
+            document.getElementById('status').innerText = 'Paused';
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            const params = new URLSearchParams(window.location.search);
+            mode = params.get('type') || 'TABATA';
+            timeLeft = params.get('time') ? parseInt(params.get('time')) : 600;
+            
+            document.getElementById('timer-display').innerText = formatTime(timeLeft);
+            document.getElementById('type-badge').innerText = mode + " MODE";
+            document.getElementById('status').innerText = 'Ready';
+        }
+
+        // Auto-reset on load to pick up params
+        resetTimer();
+    </script>
+</body>
+
+</html>
