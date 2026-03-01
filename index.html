@@ -82,13 +82,20 @@
 
         #mode-badge {
             background: rgba(34, 211, 238, 0.1);
-            padding: 8px 20px;
+            padding: 12px 25px;
             border-radius: 30px;
             border: 1px solid var(--primary);
             font-weight: bold;
             letter-spacing: 2px;
             margin-bottom: 10px;
             text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #mode-badge:active {
+            transform: scale(0.95);
+            background: rgba(34, 211, 238, 0.2);
         }
 
         #timer-display {
@@ -140,20 +147,6 @@
             color: #fff;
         }
 
-        .settings-btn {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            width: 50px;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            font-size: 1.5rem;
-        }
-
         .hidden {
             display: none !important;
         }
@@ -169,8 +162,6 @@
 </head>
 
 <body>
-
-    <button class="settings-btn" onclick="showSetup()">⚙️</button>
 
     <!-- Setup Screen -->
     <div id="setup-screen" class="hidden">
@@ -207,7 +198,7 @@
     </div>
 
     <!-- Timer Screen -->
-    <div id="mode-badge">AMRAP MODE</div>
+    <div id="mode-badge" onclick="showSetup()">AMRAP MODE</div>
     <div id="round-display" style="color:var(--secondary); font-weight:bold; margin-bottom:10px"></div>
     <div id="status-label">READY</div>
     <div id="timer-display">00:00</div>
@@ -267,6 +258,13 @@
 
         function showSetup() {
             pauseTimer();
+            // Pre-fill inputs with current state
+            document.getElementById('input-mode').value = mode;
+            document.getElementById('input-time').value = Math.floor(initialTimeValue / 60);
+            document.getElementById('input-work').value = workTime;
+            document.getElementById('input-rest').value = restTime;
+            document.getElementById('input-rounds').value = totalRounds;
+            toggleInputs();
             document.getElementById('setup-screen').classList.remove('hidden');
         }
 
@@ -300,7 +298,8 @@
 
         function updateUI() {
             document.getElementById('timer-display').innerText = formatTime(currentTime);
-            document.getElementById('mode-badge').innerText = mode.replace('_', ' ') + " MODE";
+            let displayMode = mode === 'FOR_TIME' ? 'STOPWATCH' : mode;
+            document.getElementById('mode-badge').innerText = displayMode + " MODE";
 
             const roundDisp = document.getElementById('round-display');
             const status = document.getElementById('status-label');
